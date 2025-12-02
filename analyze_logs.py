@@ -198,6 +198,21 @@ def analyze_logs(top_n=10, min_traffic=None):
     lines.append(f"  大流量(≥10MB): {len([r for r in sorted_by_traffic if r[2] >= 10])}")
     lines.append(f"  工具类(可能): {bot_count}")
 
+    # 便于复制的IP地址列表
+    lines.append(f"\n{'='*80}")
+    lines.append(f"便于复制的IP列表（每行一个）:")
+    lines.append(f"{'='*80}")
+
+    # 按请求次数排序的IP列表
+    lines.append(f"\n按请求次数排序的IP({len(sorted_by_requests)}个):")
+    for row in sorted_by_requests:
+        lines.append(row[0])
+
+    # 按流量排序的IP列表
+    lines.append(f"\n按流量排序的IP({len(sorted_by_traffic)}个):")
+    for row in sorted_by_traffic:
+        lines.append(row[0])
+
     lines.append(f"\n{'='*80}\n")
 
     # 写入TXT
