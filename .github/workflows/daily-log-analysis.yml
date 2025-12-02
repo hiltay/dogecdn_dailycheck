@@ -72,7 +72,7 @@ jobs:
           server_port: ${{ secrets.EMAIL_PORT }}
           username: ${{ secrets.EMAIL_USERNAME }}
           password: ${{ secrets.EMAIL_PASSWORD }}
-          subject: ${{ steps.date.outputs.date }} CDN日志分析报告 ${{ job.status == 'success' && '' || '(失败)' }}
+          subject: ${{ steps.date.outputs.date }} CDN日志分析报告
           to: ${{ secrets.EMAIL_TO }}
           from: ${{ secrets.EMAIL_FROM }}
           body: file://analysis_summary.txt 
