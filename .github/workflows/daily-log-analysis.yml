@@ -2,10 +2,13 @@ name: Daily CDN Log Analysis
 
 on:
   schedule:
-    # 每天 UTC 时间 02:00 运行（北京时间 10:00）
-    - cron: '0 2 * * *'
+    # 每天北京时间 10:00 触发
+    - cron: '0 10 * * *'
   # 允许手动触发
   workflow_dispatch:
+
+env:
+  TZ: Asia/Shanghai
 
 jobs:
   analyze-logs:
@@ -28,18 +31,33 @@ jobs:
         run: mkdir -p logs
 
       - name: Download CDN logs (last 7 days)
+        timeout-minutes: 30  # 设置30分钟超时
         env:
           DOGECLOUD_ACCESS_KEY: ${{ secrets.DOGECLOUD_ACCESS_KEY }}
           DOGECLOUD_SECRET_KEY: ${{ secrets.DOGECLOUD_SECRET_KEY }}
         run: |
           echo "开始下载最近7天的CDN日志..."
-          uv run download_logs.py 7
+          echo "当前UTC时间: $(date -u)"
+          echo "配置状态检查..."
+          if [ -z "$DOGECLOUD_ACCESS_KEY" ]; then
+            echo "错误: DOGECLOUD_ACCESS_KEY 未设置"
+            exit 1
+          fi
+          if [ -z "$DOGECLOUD_SECRET_KEY" ]; then
+            echo "错误: DOGECLOUD_SECRET_KEY 未设置"
+            exit 1
+          fi
+          echo "✓ API密钥已配置"
+          echo "下载中（这可能需要几分钟，请耐心等待）..."
+          uv run python -u download_logs.py 7
           echo "日志下载完成"
+          echo "logs目录内容:"
+          find logs -type f | head -20
 
       - name: Analyze logs
         run: |
           echo "开始分析日志..."
-          uv run analyze_logs.py --top-n 30 --min-traffic 30
+          uv run python analyze_logs.py --top-n 30 --min-traffic 30
           echo "日志分析完成"
 
       - name: Send email with analysis report
