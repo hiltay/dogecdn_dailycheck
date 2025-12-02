@@ -198,20 +198,33 @@ def analyze_logs(top_n=10, min_traffic=None):
     lines.append(f"  大流量(≥10MB): {len([r for r in sorted_by_traffic if r[2] >= 10])}")
     lines.append(f"  工具类(可能): {bot_count}")
 
-    # 便于复制的IP地址列表
+    # 便于复制的IP地址列表（两种排序的并集，去重）
     lines.append(f"\n{'='*80}")
-    lines.append(f"便于复制的IP列表（每行一个）:")
+    lines.append(f"便于复制的IP列表（并集，去重，按请求次数排序）:")
     lines.append(f"{'='*80}")
 
-    # 按请求次数排序的IP列表
-    lines.append(f"\n按请求次数排序的IP({len(sorted_by_requests)}个):")
-    for row in sorted_by_requests:
-        lines.append(row[0])
+    # 获取两种排序方式的并集（去重）
+    unique_ips = []
+    seen = set()
 
-    # 按流量排序的IP列表
-    lines.append(f"\n按流量排序的IP({len(sorted_by_traffic)}个):")
+    # 优先按请求次数排序的顺序，如果不在已见集合中就添加
+    for row in sorted_by_requests:
+        ip = row[0]
+        if ip not in seen:
+            seen.add(ip)
+            unique_ips.append(ip)
+
+    # 再遍历按流量排序的列表，添加未出现的IP
     for row in sorted_by_traffic:
-        lines.append(row[0])
+        ip = row[0]
+        if ip not in seen:
+            seen.add(ip)
+            unique_ips.append(ip)
+
+    # 显示并集的IP列表
+    lines.append(f"\n并集IP列表({len(unique_ips)}个):")
+    for ip in unique_ips:
+        lines.append(ip)
 
     lines.append(f"\n{'='*80}\n")
 
