@@ -1,0 +1,18 @@
+[project]
+name = "dogecdn-check"
+version = "0.1.0"
+description = "CDN日志下载与分析工具"
+requires-python = ">=3.13"
+dependencies = [
+    "python-dotenv>=1.2.1",
+    "requests>=2.32.5",
+    "pandas>=2.0.0",
+]
+
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/dogeapi"]

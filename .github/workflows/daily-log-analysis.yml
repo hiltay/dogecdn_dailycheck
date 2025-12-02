@@ -1,0 +1,56 @@
+name: Daily CDN Log Analysis
+
+on:
+  schedule:
+    # 每天 UTC 时间 02:00 运行（北京时间 10:00）
+    - cron: '0 2 * * *'
+  # 允许手动触发
+  workflow_dispatch:
+
+jobs:
+  analyze-logs:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          version: "latest"
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv sync
+
+      - name: Create logs directory
+        run: mkdir -p logs
+
+      - name: Download CDN logs (last 7 days)
+        env:
+          DOGECLOUD_ACCESS_KEY: ${{ secrets.DOGECLOUD_ACCESS_KEY }}
+          DOGECLOUD_SECRET_KEY: ${{ secrets.DOGECLOUD_SECRET_KEY }}
+        run: |
+          echo "开始下载最近7天的CDN日志..."
+          uv run download_logs.py 7
+          echo "日志下载完成"
+
+      - name: Analyze logs
+        run: |
+          echo "开始分析日志..."
+          uv run analyze_logs.py --top-n 30 --min-traffic 30
+          echo "日志分析完成"
+
+      - name: Send email with analysis report
+        if: always()
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: ${{ secrets.EMAIL_SERVER }}
+          server_port: ${{ secrets.EMAIL_PORT }}
+          username: ${{ secrets.EMAIL_USERNAME }}
+          password: ${{ secrets.EMAIL_PASSWORD }}
+          subject: ${{ job.status == 'success' && 'CDN日志分析成功 - ' || 'CDN日志分析失败 - ' }}${{ github.run_number }}
+          to: ${{ secrets.EMAIL_TO }}
+          from: ${{ secrets.EMAIL_FROM }}
+          body: file://analysis_summary.txt 
